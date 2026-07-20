@@ -41,10 +41,10 @@ Whether it's a star, a professional connection, or a coffee, every gesture helps
 
 ```mermaid
 flowchart LR
- policy["tf-mod-aws-iam-policy<br/>(managed policies)"]
- user["tf-mod-aws-iam-user<br/>(IAM users)"]
- group["tf-mod-aws-iam-group<br/>(this module)"]
- role["tf-mod-aws-iam-role"]
+ policy["terraform-aws-iam-policy<br/>(managed policies)"]
+ user["terraform-aws-iam-user<br/>(IAM users)"]
+ group["terraform-aws-iam-group<br/>(this module)"]
+ role["terraform-aws-iam-role"]
 
  policy -->|"managed_policy_arns"| group
  user -->|"member user names"| group
@@ -54,9 +54,9 @@ flowchart LR
  style group fill:#FF9900,color:#fff
 ```
 
-- **Consumes** managed-policy ARNs from `tf-mod-aws-iam-policy` (or AWS-managed policy ARNs).
-- **Consumes** IAM user names from `tf-mod-aws-iam-user` for its membership roster.
-- **Sibling** to `tf-mod-aws-iam-role` — roles are assumed by services/federated principals; groups grant a shared permission set to human users.
+- **Consumes** managed-policy ARNs from `terraform-aws-iam-policy` (or AWS-managed policy ARNs).
+- **Consumes** IAM user names from `terraform-aws-iam-user` for its membership roster.
+- **Sibling** to `terraform-aws-iam-role` — roles are assumed by services/federated principals; groups grant a shared permission set to human users.
 
 ---
 
@@ -125,7 +125,7 @@ The principal running Terraform (local profile / SSO / OIDC-federated role) need
 
 - **No service-linked role** is required to create an IAM group.
 - **Global service.** IAM is region-less; this module declares no `region` variable. The group ARN has the form `arn:aws:iam::<account>:group/<path><name>` (no region segment). Provider credentials/region are still required for the STS/IAM endpoint.
-- **Members must already exist.** Every user name in `members` must be a pre-existing IAM user — wire names from `tf-mod-aws-iam-user`. Referencing a non-existent user fails the apply.
+- **Members must already exist.** Every user name in `members` must be a pre-existing IAM user — wire names from `terraform-aws-iam-user`. Referencing a non-existent user fails the apply.
 - **Service quotas** ([IAM and STS quotas](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)):
  - **300** groups per account (default; raisable).
  - **10** groups a single user can belong to (default; raisable).
@@ -138,7 +138,7 @@ The principal running Terraform (local profile / SSO / OIDC-federated role) need
 ## 📁 Module Structure
 
 ```text
-tf-mod-aws-iam-group/
+terraform-aws-iam-group/
 ├── providers.tf # terraform{} + required_providers (aws >= 6.0, < 7.0); no provider{} block
 ├── variables.tf # name, path, managed_policy_arns, inline_policies, members
 ├── main.tf # aws_iam_group.this + inline/attachment/membership children
@@ -155,7 +155,7 @@ Smallest working call — a group with one AWS-managed policy and two members:
 
 ```hcl
 module "developers_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
 
   name = "developers"
 
@@ -178,8 +178,8 @@ module "developers_group" {
 
 | Input | Type | Source module |
 |---|---|---|
-| `managed_policy_arns` | `set(string)` (policy ARNs) | `tf-mod-aws-iam-policy` / AWS-managed |
-| `members` | `set(string)` (user names) | `tf-mod-aws-iam-user` |
+| `managed_policy_arns` | `set(string)` (policy ARNs) | `terraform-aws-iam-policy` / AWS-managed |
+| `members` | `set(string)` (user names) | `terraform-aws-iam-user` |
 
 **Emits**
 
@@ -187,7 +187,7 @@ module "developers_group" {
 |---|---|---|
 | `id` | Group name (the IAM group id) | references / CLI |
 | `arn` | Group ARN (`arn:aws:iam::<account>:group/<path><name>`) | policy `Resource` references, audit |
-| `name` | Group name | membership references, `tf-mod-aws-iam-user` |
+| `name` | Group name | membership references, `terraform-aws-iam-user` |
 | `unique_id` | Stable internal id (`AGPA…`) | audit / policy conditions |
 | `path` | IAM path of the group | governance |
 | `inline_policy_names` | Names of inline policies managed here | audit |
@@ -205,7 +205,7 @@ module "developers_group" {
 
 ```hcl
 module "auditors" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "auditors"
 }
 ```
@@ -216,7 +216,7 @@ module "auditors" {
 
 ```hcl
 module "platform_team" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "platform"
   path   = "/teams/" # FORCE-NEW — embedded in the ARN
 }
@@ -228,7 +228,7 @@ module "platform_team" {
 
 ```hcl
 module "billing_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "billing"
 
   managed_policy_arns = [
@@ -240,17 +240,17 @@ module "billing_group" {
 </details>
 
 <details>
-<summary><strong>4 · Attach a customer-managed policy from <code>tf-mod-aws-iam-policy</code></strong></summary>
+<summary><strong>4 · Attach a customer-managed policy from <code>terraform-aws-iam-policy</code></strong></summary>
 
 ```hcl
 module "s3_reporting_policy" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-policy?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-policy?ref=v1.0.0"
   name   = "s3-reporting-read"
   policy = data.aws_iam_policy_document.s3_reporting.json
 }
 
 module "reporting_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "reporting"
 
   managed_policy_arns = [module.s3_reporting_policy.arn]
@@ -263,7 +263,7 @@ module "reporting_group" {
 
 ```hcl
 module "logs_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "log-readers"
 
   inline_policies = {
@@ -288,7 +288,7 @@ module "logs_group" {
 
 ```hcl
 module "ops_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "ops"
 
   inline_policies = {
@@ -314,7 +314,7 @@ module "ops_group" {
 
 ```hcl
 module "devs_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "developers"
 
   # Authoritative: anyone added out-of-band is removed on the next apply.
@@ -332,7 +332,7 @@ module "devs_group" {
 
 ```hcl
 module "frozen_group" {
-  source  = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source  = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name    = "frozen"
   members = [] # empty SET, not null → roster is managed and forced empty
 }
@@ -343,12 +343,12 @@ module "frozen_group" {
 <summary><strong>9 · Secure-by-default opt-out — do NOT manage membership here</strong></summary>
 
 Leave `members = null` (the default) when membership is managed elsewhere (e.g. via
-`aws_iam_user_group_membership` from `tf-mod-aws-iam-user`). Do **not** manage the same users
+`aws_iam_user_group_membership` from `terraform-aws-iam-user`). Do **not** manage the same users
 from both places, or the two resources fight (perpetual diffs).
 
 ```hcl
 module "byo_membership_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "byo-membership"
   # members omitted → null → no aws_iam_group_membership created
   managed_policy_arns = ["arn:aws:iam::aws:policy/ReadOnlyAccess"]
@@ -361,7 +361,7 @@ module "byo_membership_group" {
 
 ```hcl
 module "data_engineers" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "data-engineers"
   path   = "/teams/data/"
 
@@ -389,7 +389,7 @@ module "data_engineers" {
 
 ```hcl
 module "admins" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "admins"
 }
 
@@ -405,25 +405,25 @@ output "admins_group_arn" {
 ```hcl
 # 1) A customer-managed policy
 module "reporting_policy" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-policy?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-policy?ref=v1.0.0"
   name   = "reporting-read"
   policy = data.aws_iam_policy_document.reporting.json
 }
 
 # 2) The users
 module "user_alice" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-user?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-user?ref=v1.0.0"
   name   = "alice"
 }
 
 module "user_bob" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-user?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-user?ref=v1.0.0"
   name   = "bob"
 }
 
 # 3) The group wires both together
 module "reporting_group" {
-  source = "git::https://github.com/microsoftexpert/tf-mod-aws-iam-group?ref=v1.0.0"
+  source = "git::https://github.com/microsoftexpert/terraform-aws-iam-group?ref=v1.0.0"
   name   = "reporting"
 
   managed_policy_arns = [module.reporting_policy.arn]
@@ -542,7 +542,7 @@ unique_id = "AGPAEXAMPLEID1234567"
 ## 🔍 Troubleshooting
 
 - **`EntityAlreadyExists` on create** — the group `name` is already used in the account (names are account-unique). Choose another name or import the existing group.
-- **`NoSuchEntity` referencing a member** — a user name in `members` does not exist. Create it first (wire from `tf-mod-aws-iam-user`).
+- **`NoSuchEntity` referencing a member** — a user name in `members` does not exist. Create it first (wire from `terraform-aws-iam-user`).
 - **Perpetual membership diffs** — the same users are managed both here (`members`) and via `aws_iam_user_group_membership` elsewhere. Pick one owner: keep `members` here, or set `members = null` and manage membership at the user side.
 - **Members keep disappearing** — that's the authoritative roster correcting out-of-band additions. Add them to `members` or opt out with `members = null`.
 - **Rename appears to destroy/recreate** — `name` and `path` are FORCE-NEW. Expect a destroy+create and update downstream references to the new ARN.
@@ -559,7 +559,7 @@ unique_id = "AGPAEXAMPLEID1234567"
 - AWS — *IAM user groups* (managing groups, attaching policies)
 - AWS — *Managed policies and inline policies*
 - AWS — *IAM and AWS STS quotas*
-- Sibling modules — `tf-mod-aws-iam-policy`, `tf-mod-aws-iam-user`, `tf-mod-aws-iam-role`
+- Sibling modules — `terraform-aws-iam-policy`, `terraform-aws-iam-user`, `terraform-aws-iam-role`
 
 ---
 

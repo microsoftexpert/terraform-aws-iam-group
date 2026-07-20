@@ -1,4 +1,4 @@
-# tf-mod-aws-iam-group — SCOPE
+# terraform-aws-iam-group — SCOPE
 
 Composite module for a single IAM group and its attached permissions and
 membership. Groups are the recommended way to grant a common permission set to a
@@ -21,15 +21,15 @@ The module manages **all** of the following (allow-list):
 
 Referenced by `arn`/`id`/name, never created here:
 
-- Managed policies attached by ARN — from `tf-mod-aws-iam-policy` / AWS-managed
-- IAM users placed in the group — by name, from `tf-mod-aws-iam-user`
+- Managed policies attached by ARN — from `terraform-aws-iam-policy` / AWS-managed
+- IAM users placed in the group — by name, from `terraform-aws-iam-user`
 
 ## Consumes
 
 | Input | Type | Source module |
 |---|---|---|
-| `managed_policy_arns` | `set(string)` (policy ARNs) | `tf-mod-aws-iam-policy` / AWS-managed |
-| `members` | `set(string)` (user names) | `tf-mod-aws-iam-user` |
+| `managed_policy_arns` | `set(string)` (policy ARNs) | `terraform-aws-iam-policy` / AWS-managed |
+| `members` | `set(string)` (user names) | `terraform-aws-iam-user` |
 
 ## Required IAM permissions
 
@@ -49,7 +49,7 @@ Referenced by `arn`/`id`/name, never created here:
 - **No service-linked role** required to create an IAM group.
 - **Global service:** IAM is region-less; no `region` variable. Group ARN has no region segment.
 - **Members must exist:** users named in `members` must already exist (wire names from
-  `tf-mod-aws-iam-user`).
+  `terraform-aws-iam-user`).
 - **Quotas:** default 300 groups per account; a user may belong to 10 groups; 10
   managed policies attachable per group.
 - **Name uniqueness:** group `name` is unique within the account.
@@ -76,7 +76,7 @@ Referenced by `arn`/`id`/name, never created here:
 - **`arn` is the cross-resource reference type** (no region segment — IAM is global).
 - **`aws_iam_group_membership` is authoritative.** It manages the *complete* membership
   set — users added out-of-band are removed on the next apply. Do not also manage the
-  same users via `aws_iam_user_group_membership` from `tf-mod-aws-iam-user`, or the two
+  same users via `aws_iam_user_group_membership` from `terraform-aws-iam-user`, or the two
   fight (perpetual diffs).
 - **Eventual consistency.** A new group may not be immediately reflected in `GetGroup`.
 
@@ -98,5 +98,5 @@ Referenced by `arn`/`id`/name, never created here:
   fully-provisioned permission group from a single call.
 - Membership uses the **authoritative** `aws_iam_group_membership` so drift is
   detected and corrected — the standard chosen so the group roster is the source of truth.
-- Managed policies attached by ARN are authored by `tf-mod-aws-iam-policy`.
+- Managed policies attached by ARN are authored by `terraform-aws-iam-policy`.
 - No `tags`/`tags_all` (provider limitation) and no `region` variable (IAM is global).
